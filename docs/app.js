@@ -11,27 +11,27 @@ const fields = [
   ['capture','Reusable capacity',0,100,5,v=>v+'%']
 ];
 const states = {
-  invoice:['AP specialist','Match invoices against purchase orders without paying a duplicate.',
+  invoice:['AP specialist','The specialist checks the order and receipt before paying an invoice and needs to catch duplicates.',
     'Open the invoice in the AP inbox','Find the order and receipt','Compare quantities and unit prices','Post or request a correction',
     'Read invoice fields','Check invoice ID and supplier','Match order, receipt and invoice','Route clean matches for approval',
-    'A new invoice matches all three records','Stage it for approval once','The invoice ID repeats or the receipt differs','Hold for AP review and prevent payment'],
-  order:['Order desk','Reduce rekeying while protecting agreed pricing.',
+    'A new invoice matches all three records','Stage it for approval once','The invoice ID repeats or the receipt differs','Hold the invoice for AP review and prevent payment'],
+  order:['Order desk','The team needs to enter each order once at the price the customer agreed to.',
     'Read purchase request','Find customer and SKU','Enter lines and compare rates','Confirm the order',
-    'Parse request','Look up active account and SKU','Check prices against contract','Stage validated order for signoff',
+    'Parse request','Look up active account and SKU','Check prices against contract','Send the order for approval',
     'An active customer orders a known SKU at the contract price','Create one pending order with the original quantity','A price differs or the contract expired','Flag the line for sales review before confirmation'],
-  returns:['Returns coordinator','Apply the same return rules to each request.',
+  returns:['Returns coordinator','The coordinator checks whether the customer can still return the item and how many units are eligible.',
     'Open customer email','Find shipment date','Check policy and quantity','Issue return authorization',
-    'Capture order number','Verify shipment and item','Check window and remaining quantity','Send eligible return label',
+    'Capture order number','Verify shipment and item','Check the return window and quantity','Send a label for an eligible return',
     'An unreturned item falls inside the policy window','Record one authorization against the original item','Requested quantity exceeds remaining units','Pause the return and assign a coordinator'],
-  supplier:['Procurement analyst','Reduce manual intake while retaining vendor approval controls.',
+  supplier:['Procurement analyst','The analyst wants to spend less time copying vendor details while keeping both approvals.',
     'Collect vendor forms','Transcribe required fields','Check existing vendor list','Request approval',
     'Read submitted form','Validate mandatory fields','Check for matching vendor IDs','Queue a draft for dual approval',
     'Required fields are present and the vendor ID is new','Create a draft awaiting two approvals','The identifier matches an existing vendor','Hold the draft and notify procurement'],
-  freight:['Freight auditor','Apply the contracted carrier rate to each shipment.',
+  freight:['Freight auditor','The auditor checks each charge against the carrier’s rate for that route.',
     'Open carrier statement','Find shipment and lane','Calculate contracted charge','Approve or dispute the charge',
-    'Import statement lines','Link shipment identifiers','Apply dated rate and approved fees','Send matches for signoff',
+    'Import statement lines','Link shipment identifiers','Apply dated rate and approved fees','Send matches for approval',
     'A unique shipment has the correct lane rate and fees','Mark as matched with the applicable rate reference','A fee is missing its authorization','Stop the line and route to the freight auditor'],
-  shipping:['Shipping clerk','Prevent duplicate labels and reduce address entry.',
+  shipping:['Shipping clerk','The clerk needs to print one label per shipment without retyping the address.',
     'Find a released shipment','Copy the delivery address','Choose service and weight','Print and save tracking number',
     'Read the release event','Verify address, weight and service','Check for an existing tracking ID','Create label and store tracking ID',
     'A released shipment has valid fields and no tracking ID','Issue exactly one label and save the ID','A release is retried for an existing shipment','Return the prior ID without buying another label']
@@ -51,7 +51,7 @@ function renderChart(){
   const box=$('chart'),w=box.clientWidth,h=box.clientHeight;
   if(!w||!h||!plan) return;
   if(!plan.rows.length){
-    box.innerHTML='<div style="text-align:center;padding:74px 0"><b>Defer investment</b><p>No funded workflow under these assumptions.</p></div>';return;
+    box.innerHTML='<div style="text-align:center;padding:74px 0"><b>Defer investment</b><p>With these settings, I’d keep the money.</p></div>';return;
   }
   const {value,cost,series,payback}=plan;
   const max=Math.ceil(Math.max(value,cost)/20000)*20000;
@@ -96,18 +96,18 @@ function update(){
     ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'Costs covered by month-end':'No investment']
   ];
   $('stats').innerHTML=stats.map(([l,v,t])=>'<div class="metric"><p>'+l+'</p><strong>'+v+'</strong><small>'+t+'</small></div>').join('');
-  $('decision').innerHTML=selected.length?'<div><b>Fund '+selected.length+(selected.length===1?' workflow':' workflows')+'</b> · '+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow))+'</div>':'<div><b>Hold the budget.</b> No affordable mix generates positive net value this year.</div>';
+  $('decision').innerHTML=selected.length?'<div>I’d fund <b>'+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow.toLowerCase()))+'</b>.</div>':'<div><b>Hold off for now.</b> None of the projects within budget would save more than it costs this year.</div>';
   $('budgetLine').textContent=money(plan.setup)+' of '+money(policy.budget)+' setup budget used · '+money(policy.budget-plan.setup)+' remaining';
-  $('ranking').innerHTML=ranked.map(({r,net,roi,hours,payback,chosen})=>'<tr><td><a href="#workflows/'+r.id+'">'+r.workflow+icon+'</a></td><td><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':net<=0?'Below hurdle':'Defer')+'</span></td><td>'+money(r.setup)+'</td><td>'+count(hours)+'</td><td class="'+(net<0?'loss':'')+'"><b>'+money(net)+'</b></td><td>'+pct(roi)+'</td><td>'+month(payback)+'</td></tr>').join('');
+  $('ranking').innerHTML=ranked.map(({r,net,roi,hours,payback,chosen})=>'<tr><td><a href="#workflows/'+r.id+'">'+r.workflow+icon+'</a></td><td><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':net<=0?'No gain':'Defer')+'</span></td><td>'+money(r.setup)+'</td><td>'+count(hours)+'</td><td class="'+(net<0?'loss':'')+'"><b>'+money(net)+'</b></td><td>'+pct(roi)+'</td><td>'+month(payback)+'</td></tr>').join('');
   const deferred=ranked.find(p=>!p.chosen&&p.net>0);
   let explanation='Each funded workflow has a positive first-year net value and fits within the setup budget.';
-  if(!selected.length)explanation='No project both fits the budget and covers its first-year cost. Test a larger budget or a higher adoption rate.';
+  if(!selected.length)explanation='Try increasing the budget or changing how often the team uses the automation.';
   else if(deferred){
-    if(deferred.setup>policy.budget)explanation=deferred.r.workflow+' costs '+money(deferred.setup)+' to set up, above this budget.';
+    if(deferred.setup>policy.budget)explanation='Setting up '+deferred.r.workflow.toLowerCase()+' alone would cost '+money(deferred.setup)+', which exceeds the budget.';
     else{
       const forced=optimize(workflows.filter(r=>r!==deferred.r),{...policy,budget:policy.budget-deferred.setup});
       const gap=plan.net-forced.net-deferred.net;
-      explanation='Including '+deferred.r.workflow.toLowerCase()+' would leave '+money(policy.budget-deferred.setup)+' for other projects. The best mix including it would deliver '+money(deferred.net+forced.net)+' in first-year net value. '+(gap<0.01?'The selected mix wins the tie on setup cost or stable workflow order.':'That is '+money(gap)+' less than the selected mix.');
+      explanation='Including '+deferred.r.workflow.toLowerCase()+' would leave '+money(policy.budget-deferred.setup)+' for other projects. The best option that includes it is worth '+money(deferred.net+forced.net)+' in first-year net value. '+(gap<0.01?'When two choices have the same net value, the model checks setup cost first and then uses the original workflow order.':'That is '+money(gap)+' less than the selected mix.');
     }
   }
   $('trade').textContent=explanation;
@@ -121,7 +121,7 @@ function renderMap(id){
     return '<div class="lanes '+(index===6?'after':'')+'"><b>'+title+'</b>'+a.slice(index,index+4).map((s,i)=>'<div><small>0'+(i+1)+'</small>'+s+'</div>').join('')+'</div>';
   }
   const summary=[['Annual cases',count(r.cases)],['Eligible after exceptions',count(r.eligible)],['Handling time',r.manual_minutes+' → '+r.assisted_minutes+' min'],['Setup + monthly support',money(r.setup)+' + '+money(r.monthly_support)+'/mo'],['Year 1 hours freed',count(hours)],['Year 1 net value',money(net)]];
-  $('map').innerHTML='<a href="#overview">← Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p>'+a[0]+' · '+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula">Exception path · '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected</b> · '+a[n+1]+'.</div>').join('')+'</div></div>';
+  $('map').innerHTML='<a href="#overview">← Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p><b>'+a[0]+'</b></p><p>'+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula">Exception path · '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected</b> · '+a[n+1]+'.</div>').join('')+'</div></div>';
 }
 $('choice').innerHTML=workflows.map(r=>'<option value="'+r.id+'">'+r.workflow+'</option>').join('');
 $('choice').onchange=()=>location.hash='workflows/'+$('choice').value;
@@ -161,10 +161,10 @@ function proposal(id){
   const optional=workflows.filter(x=>x!==r);
   const forced=optimize(optional,{...defaults,budget:defaults.budget-r.setup});
   const delta=best.net-(forced.net+evaluate([r],defaults).net);
-  $('verdict').textContent=order?'Order entry puts you '+money(gap)+' over budget.':'Returns fits the budget exactly.';
+  $('verdict').textContent=order?'Order entry puts you '+money(gap)+' over budget.':'Automating returns uses exactly what’s left.';
   $('reason').textContent=order
-    ?'Order entry needs '+money(r.setup)+' up front. To include it, the best plan drops shipping labels. That costs you '+money(delta)+' in first-year net value compared with funding returns.'
-    :'Returns needs '+money(r.setup)+' up front. Order entry would cost '+money(other.setup)+'. Keeping both earlier projects and adding returns delivers '+money(best.net)+' in first-year net value, the best of all 64 combinations.';
+    ?'Order entry costs '+money(r.setup)+' up front. I’d have to drop shipping labels to fit it in. That would leave us with '+money(delta)+' less in first-year net value than if we funded returns instead.'
+    :'I’d put the remaining '+money(r.setup)+' toward returns. Order entry would cost '+money(other.setup)+'. With returns, we can keep invoice matching and shipping labels and get an estimated '+money(best.net)+' in net value the first year.';
   $('compare').href='?pick='+other.id;
   $('compare').textContent=order?'Try returns →':'Try order entry →';
   $('dismiss').onclick=()=>{closeBid();$('budget').focus()};
