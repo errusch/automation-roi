@@ -20,13 +20,24 @@
 <main class="wrap">
 <noscript>This interactive model uses JavaScript. The case study PDF above contains the baseline analysis.</noscript>
 <section id="overview">
-<div class="heading"><div><div class="kicker">Eric Rusch <span>/</span> Synthetic case study</div><h1>Automation ROI</h1></div>
-<div id="presets" role="group" aria-label="Adoption scenarios"><button data-adopt="55">Low adoption</button><button data-adopt="80">Base case</button><button data-adopt="95">High adoption</button></div></div>
+<div class="mast">
+<div class="kicker">Eric Rusch <span>/</span> Interactive case study</div>
+<h1>Automation ROI<span>.</span></h1>
+<p>Which of six workflows would you automate? Change the budget to test your decision.</p>
+</div>
+<div id="bid" hidden>
+<div><div class="kicker">Your proposal <span>/</span> Base case</div>
+<h2 id="verdict"></h2><p id="reason"></p></div>
+<div class="bidlinks"><a id="compare" class="button"></a><button class="text" id="dismiss">Explore all six ↓</button></div>
+</div>
+<div class="scenario"><strong>Adoption scenario</strong>
+<div id="presets" role="group" aria-label="Adoption scenarios"><button data-adopt="55">Low <b>55%</b></button><button data-adopt="80">Base <b>80%</b></button><button data-adopt="95">High <b>95%</b></button></div>
+<span>Synthetic data &nbsp; / &nbsp; Year 1 &nbsp; / &nbsp; USD</span></div>
 <div class="cards" id="stats"></div>
 <div class="two">
-<div class="panel graph"><div class="row"><h2>Cumulative value vs. cost</h2><span class="muted">Year 1 · USD</span></div>
+<div class="panel graph"><div class="row"><h2>When does it pay back?</h2><span class="muted">Cumulative USD</span></div>
 <div class="key"><span>Capacity value</span><span>Project cost</span></div>
-<div id="chart"></div>
+<div id="chart"></div><div id="tooltip" hidden></div>
 <div id="decision" aria-live="polite"></div>
 </div>
 <div class="panel controls"><div class="row"><h2>Assumptions</h2><button class="text" id="resetBtn"><svg><use href="#reset"/></svg> Reset</button></div>
@@ -36,7 +47,7 @@
 <div class="panel table"><div class="row"><div><h2>Workflow selection</h2><p id="budgetLine"></p></div><button class="button" id="export"><svg><use href="#down"/></svg>Export CSV</button></div>
 <div class="scroll"><table><caption class="sr">All workflows by year-one net value. Select a workflow for its process map.</caption>
 <thead><tr><th>Workflow</th><th>Decision</th><th>Setup cost</th><th>Hours freed</th><th>Net value</th><th>ROI</th><th>Payback</th></tr></thead><tbody id="ranking"></tbody></table></div>
-<p class="note">Select a workflow to review its process map and tests. Net value reflects reusable time after costs. Payroll savings are outside this model.</p>
+<p class="note">Open any workflow to review the process and tests. Net value estimates what the team can do with time freed up after costs. It doesn’t assume a payroll cut.</p>
 <details><summary>Why this mix?</summary><p id="trade"></p><p>Each row shows the economics of that workflow on its own. Only funded rows contribute to the headline totals. A negative or zero net value fails the first-year hurdle.</p></details>
 </div></section>
 <section id="workflows" hidden>

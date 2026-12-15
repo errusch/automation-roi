@@ -41,12 +41,13 @@ const presets=[55,80,95];
 const icon='<svg aria-hidden="true"><use href="#chev"/></svg>';
 for(const [id,label,min,max,step] of fields){
   $('sliders').insertAdjacentHTML('beforeend','<div class="field"><div class="row"><label for="'+id+'">'+label+'</label><output id="'+id+'Value" for="'+id+'"></output></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>');
-  $(id).oninput=()=>{policy[id]=Number($(id).value);update()};
+  $(id).oninput=()=>{closeBid();policy[id]=Number($(id).value);update()};
 }
-function preset(adoption){policy={...defaults,adoption};update()}
+function preset(adoption){closeBid();policy={...defaults,adoption};update()}
 $('resetBtn').onclick=()=>preset(80);
 document.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>preset(Number(b.dataset.adopt)));
 function renderChart(){
+  $('tooltip').hidden=true;
   const box=$('chart'),w=box.clientWidth,h=box.clientHeight;
   if(!w||!h||!plan) return;
   if(!plan.rows.length){
@@ -55,25 +56,25 @@ function renderChart(){
   const {value,cost,series,payback}=plan;
   const max=Math.ceil(Math.max(value,cost)/20000)*20000;
   const x=t=>49+(w-66)*t/12, y=n=>18+(h-49)*(1-n/max);
-  let svg='<svg role="img" aria-label="Monthly capacity value and total cost. '+(payback?'Payback by month '+payback:'No payback within a year')+'." class="plot" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#009973" stop-opacity=".16"/><stop offset="1" stop-color="#009973" stop-opacity=".015"/></linearGradient></defs>';
+  let svg='<svg role="img" aria-label="Monthly capacity value and total cost. '+(payback?'Payback by month '+payback:'No payback within a year')+'." class="plot" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#4b5dff" stop-opacity=".16"/><stop offset="1" stop-color="#4b5dff" stop-opacity=".015"/></linearGradient></defs>';
   for(let i=0;i<=4;i++){
     const n=i*max/4;
-    svg+='<path d="M49 '+y(n)+' H'+x(12)+'" stroke="#dae4df" stroke-dasharray="'+(i?'3 4':'none')+'"/><text x="39" y="'+(y(n)+4)+'" text-anchor="end">$'+(i?n/1000+'k':'0')+'</text>';
+    svg+='<path d="M49 '+y(n)+' H'+x(12)+'" stroke="#d8d8e3" stroke-dasharray="'+(i?'3 4':'none')+'"/><text x="39" y="'+(y(n)+4)+'" text-anchor="end">$'+(i?n/1000+'k':'0')+'</text>';
   }
   const points=k=>series.map(r=>x(r.month)+','+y(r[k])).join(' ');
   svg+='<polygon fill="url(#shade)" points="'+points('value')+' '+x(12)+','+y(0)+'"/>';
-  for(const [k,c] of [['cost','#b66318'],['value','#007961']]){
+  for(const [k,c] of [['cost','#cb4918'],['value','#324dc9']]){
     svg+='<polyline points="'+points(k)+'" stroke="'+c+'" stroke-width="3" fill="none" stroke-linejoin="round" '+(k==='cost'?'stroke-dasharray="7 5"':'')+'/>';
     for(const r of series)svg+='<circle cx="'+x(r.month)+'" cy="'+y(r[k])+'" r="'+(r.month===12?4:2.5)+'" fill="'+c+'"/>';
   }
   if(payback){
     const tx=x(payback),labelX=Math.min(Math.max(tx,110),w-66);
-    svg+='<path d="M'+tx+' 26 V'+y(0)+'" stroke="#51776d" stroke-dasharray="3 4"/><rect x="'+(labelX-56)+'" y="3" rx="6" width="112" height="24" fill="#15463c"/><text class="tag" x="'+labelX+'" y="19" text-anchor="middle">Payback · M'+payback+'</text><circle fill="#007961" stroke="white" stroke-width="2" cx="'+tx+'" cy="'+y(series[payback].value)+'" r="5"/>';
+    svg+='<path d="M'+tx+' 26 V'+y(0)+'" stroke="#656680" stroke-dasharray="3 4"/><rect x="'+(labelX-56)+'" y="3" rx="6" width="112" height="24" fill="#12152e"/><text class="tag" x="'+labelX+'" y="19" text-anchor="middle">Payback · M'+payback+'</text><circle fill="#324dc9" stroke="white" stroke-width="2" cx="'+tx+'" cy="'+y(series[payback].value)+'" r="5"/>';
   }
   for(const r of series){
     const t=r.month;
     if(t%(w<440?3:2)===0)svg+='<text text-anchor="middle" x="'+x(t)+'" y="'+(h-6)+'">'+(t?'M'+t:'Start')+'</text>';
-    svg+='<rect x="'+(x(t)-(w-66)/24)+'" y="30" width="'+(w-66)/12+'" height="'+(h-55)+'" fill="transparent"><title>Month '+t+' · Value '+money(r.value)+' · Cost '+money(r.cost)+' · Net '+money(r.net)+'</title></rect>';
+    svg+='<rect x="'+(x(t)-(w-66)/24)+'" y="30" width="'+(w-66)/12+'" height="'+(h-55)+'" fill="transparent"></rect>';
   }
   box.innerHTML=svg+'</svg>';
 }
@@ -92,7 +93,7 @@ function update(){
     ['Year 1 net value',money(plan.net),money(plan.value)+' capacity value'],
     ['Return on investment',pct(plan.roi),money(plan.cost)+' total cost'],
     ['Hours freed',count(plan.hours),policy.capture+'% available for reuse'],
-    ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'First month costs are covered':'No investment']
+    ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'Costs covered by month-end':'No investment']
   ];
   $('stats').innerHTML=stats.map(([l,v,t])=>'<div class="metric"><p>'+l+'</p><strong>'+v+'</strong><small>'+t+'</small></div>').join('');
   $('decision').innerHTML=selected.length?'<div><b>Fund '+selected.length+(selected.length===1?' workflow':' workflows')+'</b> · '+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow))+'</div>':'<div><b>Hold the budget.</b> No affordable mix generates positive net value this year.</div>';
@@ -144,4 +145,61 @@ $('export').onclick=()=>{
   a.download='automation-scenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 window.onhashchange=route;
+function closeBid(){
+  if(!$('bid').hidden){
+    $('bid').hidden=true;
+    if(location.protocol.startsWith('http')) history.replaceState(null,'',location.pathname+location.hash);
+  }
+}
+function proposal(id){
+  const order=id==='order';
+  const r=workflows.find(r=>r.id===id);
+  const fixed=workflows.filter(r=>['invoice','shipping'].includes(r.id));
+  const gap=evaluate([...fixed,r],defaults).setup-defaults.budget;
+  const other=workflows.find(r=>r.id===(order?'returns':'order'));
+  const best=optimize(workflows,defaults);
+  const optional=workflows.filter(x=>x!==r);
+  const forced=optimize(optional,{...defaults,budget:defaults.budget-r.setup});
+  const delta=best.net-(forced.net+evaluate([r],defaults).net);
+  $('verdict').textContent=order?'Order entry puts you '+money(gap)+' over budget.':'Returns fits the budget exactly.';
+  $('reason').textContent=order
+    ?'Order entry needs '+money(r.setup)+' up front. To include it, the best plan drops shipping labels. That costs you '+money(delta)+' in first-year net value compared with funding returns.'
+    :'Returns needs '+money(r.setup)+' up front. Order entry would cost '+money(other.setup)+'. Keeping both earlier projects and adding returns delivers '+money(best.net)+' in first-year net value, the best of all 64 combinations.';
+  $('compare').href='?pick='+other.id;
+  $('compare').textContent=order?'Try returns →':'Try order entry →';
+  $('dismiss').onclick=()=>{closeBid();$('budget').focus()};
+  $('bid').hidden=false;
+}
+const query=new URLSearchParams(location.search);
+const pick=query.get('pick');
+const requested=Number(query.get('adoption'));
+if(['order','returns'].includes(pick))proposal(pick);
+else if (presets.includes(requested))policy.adoption=requested;
 update();route();
+const chart=$('chart'),tooltip=$('tooltip');
+function reveal(month){
+  if(!plan.rows.length)return;
+  const d=plan.series[month];
+  tooltip.innerHTML='<b>'+(month?'Month '+month:'At launch')+'</b><span>Value <b>'+money(d.value)+'</b></span><span>Cost <b>'+money(d.cost)+'</b></span><span>Net <b>'+money(d.net)+'</b></span>';
+  tooltip.hidden=false;
+  tooltip.style.left=Math.min(chart.clientWidth-tooltip.offsetWidth+16,Math.max(12,49+(chart.clientWidth-66)*month/12-49))+'px';
+  tooltip.style.top=chart.offsetTop+30+'px';
+}
+chart.addEventListener('pointermove',event=>{
+  const x=event.clientX-chart.getBoundingClientRect().left;
+  reveal(Math.min(12,Math.max(0,Math.round(12*(x-49)/(chart.clientWidth-66)))));
+});
+chart.addEventListener('pointerleave',()=>tooltip.hidden=true);
+chart.tabIndex=0;
+chart.setAttribute('aria-label','Monthly forecast. Use left and right arrow keys to inspect a month and Escape to dismiss.');
+tooltip.setAttribute('aria-live','polite');
+let currentMonth=0;
+chart.onkeydown=e=>{
+  if(e.key==='Escape')tooltip.hidden=true;
+  if(['ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();
+    currentMonth=Math.max(0,Math.min(12,currentMonth+(e.key==='ArrowLeft'?-1:1)));
+    reveal(currentMonth);
+  }
+};
+chart.onblur=()=>tooltip.hidden=true;

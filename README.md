@@ -4,7 +4,9 @@
 
 A fictional operations team has **$45,000** to implement automation across six workflows. How should it spend that money, and what evidence would justify expanding a pilot?
 
-The base case supports **invoice matching, shipping labels and return authorization**. The model projects 3,182 hours released, $36,282 of net capacity value after costs and payback in month eight. These are simulated results. All case volumes, costs and handling times are synthetic.
+**Take the budget challenge.** Assume $32,000 is committed to invoice matching and shipping labels. With $13,000 left, compare [order entry](https://errusch.github.io/automation-roi/?pick=order) and [returns](https://errusch.github.io/automation-roi/?pick=returns). Open either proposal to see what it would cost to include it.
+
+The base case projects 3,182 hours released, $36,282 of net capacity value after costs and payback in month eight. All volumes, costs and handling times are synthetic.
 
 [![Interactive overview of the base case with budget, adoption, labor rate and reusable capacity controls](dashboard.png)](https://errusch.github.io/automation-roi/)
 
@@ -12,7 +14,7 @@ The base case supports **invoice matching, shipping labels and return authorizat
 
 Order entry produces $9,950 in net value compared with $6,650 for returns. But adding order entry to invoice matching and shipping labels puts setup $3,000 over budget. The best affordable portfolio that includes order entry delivers $28,702, or $7,580 less than the recommendation.
 
-Try **Low adoption**. At 55% usage, dropping returns frees up $13,000 in setup budget and raises net value by about $241. Each preset reselects the portfolio. The PDF also shows what happens if the original scope stays fixed.
+Try [55% adoption](https://errusch.github.io/automation-roi/?adoption=55). Dropping returns frees up $13,000 in setup budget and raises net value by about $241. Each preset reselects the portfolio. The PDF also shows what happens if the original scope stays fixed.
 
 ## Follow the decision from intake to rollout
 
