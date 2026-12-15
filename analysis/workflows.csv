@@ -1,0 +1,7 @@
+id,workflow,annual_cases,eligible_pct,manual_minutes,assisted_minutes,setup,monthly_support
+invoice,Invoice matching,26400,80,8,2,22000,300
+order,Order entry,18000,90,7,2,16000,200
+returns,Return authorization,12000,75,10,3,13000,200
+supplier,Supplier onboarding,3600,65,20,8,14000,220
+freight,Freight reconciliation,14400,85,11,3,26000,350
+shipping,Shipping labels,36000,90,3,1,10000,150

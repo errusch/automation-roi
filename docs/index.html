@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automation ROI | Eric Rusch • Business analysis case study</title>
+<meta name="description" content="Compare six workflows under a fixed budget. Explore process maps, adjust adoption and review a synthetic business case by Eric Rusch.">
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script src="baseline.js" defer></script><script src="model.js" defer></script><script src="app.js" defer></script>
+</head><body>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0"><defs>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
+</defs></svg>
+<header><div class="wrap top">
+<a class="logo" href="#overview"><img src="mark.svg" alt="" width="31" height="31"> Northline <span>Distribution</span></a>
+<nav aria-label="Case study"><a href="#overview">Overview</a><a href="#workflows">Process maps</a><a href="#model">Methodology</a></nav>
+<a class="button pdf" href="case-study.pdf" download><svg><use href="#down"/></svg> Case study <small>PDF</small></a>
+</div></header>
+<main class="wrap">
+<noscript>This interactive model uses JavaScript. The case study PDF above contains the baseline analysis.</noscript>
+<section id="overview">
+<div class="heading"><div><div class="kicker">Eric Rusch <span>/</span> Synthetic case study</div><h1>Automation ROI</h1></div>
+<div id="presets" role="group" aria-label="Adoption scenarios"><button data-adopt="55">Low adoption</button><button data-adopt="80">Base case</button><button data-adopt="95">High adoption</button></div></div>
+<div class="cards" id="stats"></div>
+<div class="two">
+<div class="panel graph"><div class="row"><h2>Cumulative value vs. cost</h2><span class="muted">Year 1 · USD</span></div>
+<div class="key"><span>Capacity value</span><span>Project cost</span></div>
+<div id="chart"></div>
+<div id="decision" aria-live="polite"></div>
+</div>
+<div class="panel controls"><div class="row"><h2>Assumptions</h2><button class="text" id="resetBtn"><svg><use href="#reset"/></svg> Reset</button></div>
+<div id="sliders"></div>
+<a href="#model" class="text">How value is calculated <svg><use href="#arrow"/></svg></a>
+</div></div>
+<div class="panel table"><div class="row"><div><h2>Workflow selection</h2><p id="budgetLine"></p></div><button class="button" id="export"><svg><use href="#down"/></svg>Export CSV</button></div>
+<div class="scroll"><table><caption class="sr">All workflows by year-one net value. Select a workflow for its process map.</caption>
+<thead><tr><th>Workflow</th><th>Decision</th><th>Setup cost</th><th>Hours freed</th><th>Net value</th><th>ROI</th><th>Payback</th></tr></thead><tbody id="ranking"></tbody></table></div>
+<p class="note">Select a workflow to review its process map and tests. Net value reflects reusable time after costs. Payroll savings are outside this model.</p>
+<details><summary>Why this mix?</summary><p id="trade"></p><p>Each row shows the economics of that workflow on its own. Only funded rows contribute to the headline totals. A negative or zero net value fails the first-year hurdle.</p></details>
+</div></section>
+<section id="workflows" hidden>
+<div class="heading"><div><div class="kicker">Process analysis <span>/</span> Synthetic case study</div><h1>Process maps</h1></div>
+<label>Workflow <select id="choice"></select></label></div>
+<div id="map"></div>
+</section>
+<section id="model" hidden><div class="heading"><div><div class="kicker">Business case <span>/</span> Synthetic data</div><h1>Methodology</h1></div><a class="button" href="monthly-intake.csv" download><svg><use href="#down"/></svg>Source CSV</a></div>
+<div class="two notes">
+<article class="panel">
+<h2>Which workflows should we fund?</h2>
+<p>Northline Distribution is a fictional distributor with six independent operations queues. The goal is to maximize first-year net value within a one-time implementation budget. All inputs are synthetic. Dollars represent the value of time that can be put to productive use. No headcount or payroll reduction is assumed.</p>
+<h3>1. Establish a baseline</h3>
+<p>The intake file contains 12 simulated months per queue. A SQL query separates exceptions from eligible cases and joins each workflow to its handling times and costs. The forecast uses average monthly demand. A case belongs to exactly one queue.</p>
+<h3>2. Estimate time released</h3>
+<p>Each eligible case saves the difference between manual and assisted handling time. Adoption reaches half its target in month 1, three quarters in month 2 and the full target in months 3–12. Exceptions stay manual. All funded projects start together.</p>
+<div class="formula">Year 1 hours = eligible cases × minutes saved ÷ 60 × target adoption × 11.25 ÷ 12</div>
+<h3>3. Value the capacity</h3>
+<p>The hourly rate includes labor overhead. Reusable capacity is the percentage of freed time that can be reassigned to useful work. Applying it once discounts fragmented minutes.</p>
+<div class="formula">Net value = hours freed × hourly rate × reusable share − setup − 12 months of support</div>
+<p>ROI equals net value divided by total first-year cost. Payback is the first month-end when cumulative capacity value covers setup and support to date. The chart connects month-end observations. Display values are rounded only after calculation.</p>
+<h3>4. Choose the portfolio</h3>
+<p>Compare all 64 subsets, including no investment. Exclude combinations that exceed the setup budget. Choose the largest net value, breaking ties in favor of lower setup cost. Monthly support is paid separately. No discounting, dependencies, revenue growth or error savings are assumed.</p>
+</article>
+<aside><div class="panel"><h2>Test the recommendation</h2><p>Change one assumption at a time on Overview or try a preset. Presets restore the original budget, rate and reusable share.</p><div id="sensitivity"></div><p>Start with invoice matching at the base settings. The financial model assumes a simultaneous rollout after validation. Before launch, run a four-week pilot alongside the manual process. Divide cases completed through automation by all eligible cases to measure adoption.</p><p>Expand if adoption reaches 65% by week four, matched invoices release at least five minutes each and no mismatched invoice is approved. Otherwise pause and investigate. These are proposed gates for a fictional pilot.</p></div>
+<div class="panel"><h2>Review the evidence</h2><p><a href="https://github.com/errusch/automation-roi/blob/main/analysis/baseline.sql">Baseline SQL</a> · <a href="https://github.com/errusch/automation-roi/blob/main/analysis/workflows.csv">Input assumptions</a> · <a href="https://github.com/errusch/automation-roi/tree/main/tests">Tests</a></p><p>Designed for a decision exercise. Validate workload, handling times, control requirements and recoverable capacity before investing.</p></div></aside></div>
+</section>
+</main>
+<footer class="wrap"><span>Synthetic operations data · USD · 12-month forecast</span><a href="https://github.com/errusch/automation-roi">Eric Rusch · Source on GitHub ↗</a></footer>
+</body></html>

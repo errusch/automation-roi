@@ -1,0 +1,147 @@
+'use strict';
+const $ = id=>document.getElementById(id);
+const money = n=>Number(n.toFixed(7)).toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+const count = n=>Math.round(Number(n.toFixed(7))).toLocaleString('en-US');
+const pct = n=>n===null?'—':n.toFixed(1)+'%';
+const month = n=>n?'Month '+n:'Over 1 year';
+const fields = [
+  ['budget','Setup budget',0,105000,1000,money],
+  ['adoption','Target adoption',0,100,5,v=>v+'%'],
+  ['labor','Loaded labor cost',15,90,1,v=>'$'+v+'/hr'],
+  ['capture','Reusable capacity',0,100,5,v=>v+'%']
+];
+const states = {
+  invoice:['AP specialist','Match invoices against purchase orders without paying a duplicate.',
+    'Open the invoice in the AP inbox','Find the order and receipt','Compare quantities and unit prices','Post or request a correction',
+    'Read invoice fields','Check invoice ID and supplier','Match order, receipt and invoice','Route clean matches for approval',
+    'A new invoice matches all three records','Stage it for approval once','The invoice ID repeats or the receipt differs','Hold for AP review and prevent payment'],
+  order:['Order desk','Reduce rekeying while protecting agreed pricing.',
+    'Read purchase request','Find customer and SKU','Enter lines and compare rates','Confirm the order',
+    'Parse request','Look up active account and SKU','Check prices against contract','Stage validated order for signoff',
+    'An active customer orders a known SKU at the contract price','Create one pending order with the original quantity','A price differs or the contract expired','Flag the line for sales review before confirmation'],
+  returns:['Returns coordinator','Apply the same return rules to each request.',
+    'Open customer email','Find shipment date','Check policy and quantity','Issue return authorization',
+    'Capture order number','Verify shipment and item','Check window and remaining quantity','Send eligible return label',
+    'An unreturned item falls inside the policy window','Record one authorization against the original item','Requested quantity exceeds remaining units','Pause the return and assign a coordinator'],
+  supplier:['Procurement analyst','Reduce manual intake while retaining vendor approval controls.',
+    'Collect vendor forms','Transcribe required fields','Check existing vendor list','Request approval',
+    'Read submitted form','Validate mandatory fields','Check for matching vendor IDs','Queue a draft for dual approval',
+    'Required fields are present and the vendor ID is new','Create a draft awaiting two approvals','The identifier matches an existing vendor','Hold the draft and notify procurement'],
+  freight:['Freight auditor','Apply the contracted carrier rate to each shipment.',
+    'Open carrier statement','Find shipment and lane','Calculate contracted charge','Approve or dispute the charge',
+    'Import statement lines','Link shipment identifiers','Apply dated rate and approved fees','Send matches for signoff',
+    'A unique shipment has the correct lane rate and fees','Mark as matched with the applicable rate reference','A fee is missing its authorization','Stop the line and route to the freight auditor'],
+  shipping:['Shipping clerk','Prevent duplicate labels and reduce address entry.',
+    'Find a released shipment','Copy the delivery address','Choose service and weight','Print and save tracking number',
+    'Read the release event','Verify address, weight and service','Check for an existing tracking ID','Create label and store tracking ID',
+    'A released shipment has valid fields and no tracking ID','Issue exactly one label and save the ID','A release is retried for an existing shipment','Return the prior ID without buying another label']
+};
+let policy={...defaults},plan,ranked;
+const presets=[55,80,95];
+const icon='<svg aria-hidden="true"><use href="#chev"/></svg>';
+for(const [id,label,min,max,step] of fields){
+  $('sliders').insertAdjacentHTML('beforeend','<div class="field"><div class="row"><label for="'+id+'">'+label+'</label><output id="'+id+'Value" for="'+id+'"></output></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>');
+  $(id).oninput=()=>{policy[id]=Number($(id).value);update()};
+}
+function preset(adoption){policy={...defaults,adoption};update()}
+$('resetBtn').onclick=()=>preset(80);
+document.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>preset(Number(b.dataset.adopt)));
+function renderChart(){
+  const box=$('chart'),w=box.clientWidth,h=box.clientHeight;
+  if(!w||!h||!plan) return;
+  if(!plan.rows.length){
+    box.innerHTML='<div style="text-align:center;padding:74px 0"><b>Defer investment</b><p>No funded workflow under these assumptions.</p></div>';return;
+  }
+  const {value,cost,series,payback}=plan;
+  const max=Math.ceil(Math.max(value,cost)/20000)*20000;
+  const x=t=>49+(w-66)*t/12, y=n=>18+(h-49)*(1-n/max);
+  let svg='<svg role="img" aria-label="Monthly capacity value and total cost. '+(payback?'Payback by month '+payback:'No payback within a year')+'." class="plot" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#009973" stop-opacity=".16"/><stop offset="1" stop-color="#009973" stop-opacity=".015"/></linearGradient></defs>';
+  for(let i=0;i<=4;i++){
+    const n=i*max/4;
+    svg+='<path d="M49 '+y(n)+' H'+x(12)+'" stroke="#dae4df" stroke-dasharray="'+(i?'3 4':'none')+'"/><text x="39" y="'+(y(n)+4)+'" text-anchor="end">$'+(i?n/1000+'k':'0')+'</text>';
+  }
+  const points=k=>series.map(r=>x(r.month)+','+y(r[k])).join(' ');
+  svg+='<polygon fill="url(#shade)" points="'+points('value')+' '+x(12)+','+y(0)+'"/>';
+  for(const [k,c] of [['cost','#b66318'],['value','#007961']]){
+    svg+='<polyline points="'+points(k)+'" stroke="'+c+'" stroke-width="3" fill="none" stroke-linejoin="round" '+(k==='cost'?'stroke-dasharray="7 5"':'')+'/>';
+    for(const r of series)svg+='<circle cx="'+x(r.month)+'" cy="'+y(r[k])+'" r="'+(r.month===12?4:2.5)+'" fill="'+c+'"/>';
+  }
+  if(payback){
+    const tx=x(payback),labelX=Math.min(Math.max(tx,110),w-66);
+    svg+='<path d="M'+tx+' 26 V'+y(0)+'" stroke="#51776d" stroke-dasharray="3 4"/><rect x="'+(labelX-56)+'" y="3" rx="6" width="112" height="24" fill="#15463c"/><text class="tag" x="'+labelX+'" y="19" text-anchor="middle">Payback · M'+payback+'</text><circle fill="#007961" stroke="white" stroke-width="2" cx="'+tx+'" cy="'+y(series[payback].value)+'" r="5"/>';
+  }
+  for(const r of series){
+    const t=r.month;
+    if(t%(w<440?3:2)===0)svg+='<text text-anchor="middle" x="'+x(t)+'" y="'+(h-6)+'">'+(t?'M'+t:'Start')+'</text>';
+    svg+='<rect x="'+(x(t)-(w-66)/24)+'" y="30" width="'+(w-66)/12+'" height="'+(h-55)+'" fill="transparent"><title>Month '+t+' · Value '+money(r.value)+' · Cost '+money(r.cost)+' · Net '+money(r.net)+'</title></rect>';
+  }
+  box.innerHTML=svg+'</svg>';
+}
+new ResizeObserver(renderChart).observe($('chart'));
+function update(){
+  plan=optimize(workflows,policy);
+  ranked=workflows.map(r=>({...evaluate([r],policy),r,chosen:plan.rows.includes(r)})).sort((a,b)=>b.net-a.net);
+  for(const [id,,min,max,,format] of fields){
+    const input=$(id),v=policy[id];
+    input.value=v;input.style.setProperty('--pos',100*(v-min)/(max-min)+'%');
+    $(id+'Value').value=format(v);input.setAttribute('aria-valuetext',format(v));
+  }
+  document.querySelectorAll('[data-adopt]').forEach(b=>b.setAttribute('aria-pressed',Object.entries({...defaults,adoption:Number(b.dataset.adopt)}).every(([k,v])=>policy[k]===v)));
+  const selected=ranked.filter(r=>r.chosen);
+  const stats=[
+    ['Year 1 net value',money(plan.net),money(plan.value)+' capacity value'],
+    ['Return on investment',pct(plan.roi),money(plan.cost)+' total cost'],
+    ['Hours freed',count(plan.hours),policy.capture+'% available for reuse'],
+    ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'First month costs are covered':'No investment']
+  ];
+  $('stats').innerHTML=stats.map(([l,v,t])=>'<div class="metric"><p>'+l+'</p><strong>'+v+'</strong><small>'+t+'</small></div>').join('');
+  $('decision').innerHTML=selected.length?'<div><b>Fund '+selected.length+(selected.length===1?' workflow':' workflows')+'</b> · '+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow))+'</div>':'<div><b>Hold the budget.</b> No affordable mix generates positive net value this year.</div>';
+  $('budgetLine').textContent=money(plan.setup)+' of '+money(policy.budget)+' setup budget used · '+money(policy.budget-plan.setup)+' remaining';
+  $('ranking').innerHTML=ranked.map(({r,net,roi,hours,payback,chosen})=>'<tr><td><a href="#workflows/'+r.id+'">'+r.workflow+icon+'</a></td><td><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':net<=0?'Below hurdle':'Defer')+'</span></td><td>'+money(r.setup)+'</td><td>'+count(hours)+'</td><td class="'+(net<0?'loss':'')+'"><b>'+money(net)+'</b></td><td>'+pct(roi)+'</td><td>'+month(payback)+'</td></tr>').join('');
+  const deferred=ranked.find(p=>!p.chosen&&p.net>0);
+  let explanation='Each funded workflow has a positive first-year net value and fits within the setup budget.';
+  if(!selected.length)explanation='No project both fits the budget and covers its first-year cost. Test a larger budget or a higher adoption rate.';
+  else if(deferred){
+    if(deferred.setup>policy.budget)explanation=deferred.r.workflow+' costs '+money(deferred.setup)+' to set up, above this budget.';
+    else{
+      const forced=optimize(workflows.filter(r=>r!==deferred.r),{...policy,budget:policy.budget-deferred.setup});
+      const gap=plan.net-forced.net-deferred.net;
+      explanation='Including '+deferred.r.workflow.toLowerCase()+' would leave '+money(policy.budget-deferred.setup)+' for other projects. The best mix including it would deliver '+money(deferred.net+forced.net)+' in first-year net value. '+(gap<0.01?'The selected mix wins the tie on setup cost or stable workflow order.':'That is '+money(gap)+' less than the selected mix.');
+    }
+  }
+  $('trade').textContent=explanation;
+  renderChart();
+}
+function renderMap(id){
+  const item=ranked.find(x=>x.r.id===id)||ranked.find(x=>x.r.id==='invoice');
+  const {r,net,chosen,hours}=item,a=states[r.id];
+  $('choice').value=r.id;
+  function lane(index,title){
+    return '<div class="lanes '+(index===6?'after':'')+'"><b>'+title+'</b>'+a.slice(index,index+4).map((s,i)=>'<div><small>0'+(i+1)+'</small>'+s+'</div>').join('')+'</div>';
+  }
+  const summary=[['Annual cases',count(r.cases)],['Eligible after exceptions',count(r.eligible)],['Handling time',r.manual_minutes+' → '+r.assisted_minutes+' min'],['Setup + monthly support',money(r.setup)+' + '+money(r.monthly_support)+'/mo'],['Year 1 hours freed',count(hours)],['Year 1 net value',money(net)]];
+  $('map').innerHTML='<a href="#overview">← Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p>'+a[0]+' · '+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula">Exception path · '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected</b> · '+a[n+1]+'.</div>').join('')+'</div></div>';
+}
+$('choice').innerHTML=workflows.map(r=>'<option value="'+r.id+'">'+r.workflow+'</option>').join('');
+$('choice').onchange=()=>location.hash='workflows/'+$('choice').value;
+$('sensitivity').innerHTML=presets.map(adoption=>{
+  const p=optimize(workflows,{...defaults,adoption});
+  return '<div class="srow"><span>'+adoption+'% adoption · '+p.rows.length+' funded</span><b>'+money(p.net)+'</b></div>';
+}).join('');
+function route(){
+  const [hash,id]=location.hash.slice(1).split('/');
+  const view=['model','workflows'].includes(hash)?hash:'overview';
+  document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==view);
+  document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+view)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  if(view==='workflows')renderMap(id);else if(view==='overview')renderChart();
+  window.scrollTo(0,0);
+}
+$('export').onclick=()=>{
+  const lines=[['workflow','funded','setup_usd','monthly_support_usd','eligible_cases','hours_freed','capacity_value_usd','year_cost_usd','net_value_usd','roi_pct','payback_month','budget_usd','adoption_pct','hourly_usd','reuse_pct']];
+  for(const p of ranked)lines.push([p.r.workflow,p.chosen,p.setup,p.support,p.r.eligible,p.hours.toFixed(3),p.value.toFixed(2),p.cost,p.net.toFixed(2),p.roi.toFixed(2),p.payback||'beyond year 1',policy.budget,policy.adoption,policy.labor,policy.capture]);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lines.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}));
+  a.download='automation-scenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+window.onhashchange=route;
+update();route();
