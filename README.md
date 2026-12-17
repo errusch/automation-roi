@@ -1,6 +1,6 @@
 # How I’d spend Northline’s $45,000 automation budget
 
-I’d automate invoice matching and shipping labels first. Those two projects cost $32,000 to set up, so the remaining $13,000 would cover [returns](https://errusch.github.io/automation-roi/?pick=returns) exactly.
+Northline is a fictional distributor. I’d automate invoice matching and shipping labels first. Those two projects cost $32,000 to set up, so the remaining $13,000 would cover [returns](https://errusch.github.io/automation-roi/?pick=returns) exactly.
 
 [Order entry](https://errusch.github.io/automation-roi/?pick=order) looks better on its own. I’d expect $9,950 in net value the first year, compared with $6,650 for returns. The problem is that order entry costs $16,000 up front. To make room for it, I’d have to drop shipping labels. That brings the estimate for the whole year down from $36,282 to $28,702.
 
@@ -8,9 +8,9 @@ I’d automate invoice matching and shipping labels first. Those two projects co
 
 [![Northline’s estimated first-year results at 80% adoption](dashboard.png)](https://errusch.github.io/automation-roi/)
 
-## What would change my recommendation?
+## How often the team uses the tools
 
-I’d want to know how often people actually use the automation. At 80% adoption, the three projects free up an estimated 3,182 hours in the first year and cover their costs in month eight. That assumes the team can use 70% of the time it gets back for other work. The dollar figure puts a value on that time. Payroll could stay exactly the same.
+At 80% adoption, the three projects free up an estimated 3,182 hours in the first year and cover their costs in month eight. That assumes the team can use 70% of the time it gets back for other work. Payroll could stay exactly the same.
 
 [At 55% adoption](https://errusch.github.io/automation-roi/?adoption=55), I’d leave the $13,000 unspent. Dropping returns improves the first-year estimate by about $241. The dashboard recalculates which projects to fund every time you change a setting. The PDF also shows what happens if you keep all three.
 
@@ -22,7 +22,7 @@ For example, matching an invoice takes eight minutes by hand and two with automa
 
 The [calculator](docs/model.js) checks all 64 combinations against the setup budget. It subtracts setup and a year of support from the value of the time the team can reuse. Dividing that difference by total cost gives the return on investment. Payback is the first month when the time saved covers costs to date.
 
-If two options have the same net value, the one with the lower setup cost wins. If none of the affordable options adds value, I’d keep the money. The [tests](tests/model.test.js) check the selection against a separate calculation across 424 scenarios.
+If two options have the same net value, the one with the lower setup cost wins. The model leaves the budget unspent if every affordable option would cost more than it saves. The [tests](tests/model.test.js) check the selection against a separate calculation across 424 scenarios.
 
 The forecast assumes the workflows are independent and all funded projects start together after a pilot. Before committing the money, I’d check actual volumes and handling times with the team, confirm the support budget and find out whether any project depends on another. The PDF uses the original estimates. The CSV export uses your current settings.
 

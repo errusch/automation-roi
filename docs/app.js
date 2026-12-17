@@ -97,7 +97,14 @@ function update(){
   ];
   $('stats').innerHTML=stats.map(([l,v,t])=>'<div class="metric"><p>'+l+'</p><strong>'+v+'</strong><small>'+t+'</small></div>').join('');
   $('decision').innerHTML=selected.length?'<div>I’d fund <b>'+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow.toLowerCase()))+'</b>.</div>':'<div><b>Hold off for now.</b> None of the projects within budget would save more than it costs this year.</div>';
-  $('budgetLine').textContent=money(plan.setup)+' of '+money(policy.budget)+' setup budget used · '+money(policy.budget-plan.setup)+' remaining';
+  const baseline = ['budget','capture','labor'].every(k=>policy[k]===defaults[k]);
+  const note = baseline && policy.adoption===55
+    ? 'Adding returns would cost $13,000 to set up and reduce first-year net value by $241.'
+    : baseline && policy.adoption===80
+    ? 'Spending the last $13,000 on returns adds an estimated $6,650 after costs.'
+    : selected.length ? money(plan.setup)+' in setup costs leaves '+money(policy.budget-plan.setup)+' for other work.' : '';
+  if (note) $('decision').append(' '+note);
+  $('budgetLine').textContent=money(plan.setup)+' of '+money(policy.budget)+' spent on setup. '+money(policy.budget-plan.setup)+' left.';
   $('ranking').innerHTML=ranked.map(({r,net,roi,hours,payback,chosen})=>'<tr><td><a href="#workflows/'+r.id+'">'+r.workflow+icon+'</a></td><td><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':net<=0?'No gain':'Defer')+'</span></td><td>'+money(r.setup)+'</td><td>'+count(hours)+'</td><td class="'+(net<0?'loss':'')+'"><b>'+money(net)+'</b></td><td>'+pct(roi)+'</td><td>'+month(payback)+'</td></tr>').join('');
   const deferred=ranked.find(p=>!p.chosen&&p.net>0);
   let explanation='Each funded workflow has a positive first-year net value and fits within the setup budget.';
@@ -118,16 +125,16 @@ function renderMap(id){
   const {r,net,chosen,hours}=item,a=states[r.id];
   $('choice').value=r.id;
   function lane(index,title){
-    return '<div class="lanes '+(index===6?'after':'')+'"><b>'+title+'</b>'+a.slice(index,index+4).map((s,i)=>'<div><small>0'+(i+1)+'</small>'+s+'</div>').join('')+'</div>';
+    return '<div class="lanes '+(index===6?'after':'')+'"><b>'+title+'</b>'+a.slice(index,index+4).map((s,i)=>'<div><small>Step '+(i+1)+'</small>'+s+'</div>').join('')+'</div>';
   }
-  const summary=[['Annual cases',count(r.cases)],['Eligible after exceptions',count(r.eligible)],['Handling time',r.manual_minutes+' → '+r.assisted_minutes+' min'],['Setup + monthly support',money(r.setup)+' + '+money(r.monthly_support)+'/mo'],['Year 1 hours freed',count(hours)],['Year 1 net value',money(net)]];
-  $('map').innerHTML='<a href="#overview">← Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p><b>'+a[0]+'</b></p><p>'+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula">Exception path · '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected</b> · '+a[n+1]+'.</div>').join('')+'</div></div>';
+  const summary=[['Annual cases',count(r.cases)],['Eligible after exceptions',count(r.eligible)],['Handling time',r.manual_minutes+' to '+r.assisted_minutes+' min'],['Setup + monthly support',money(r.setup)+' + '+money(r.monthly_support)+'/mo'],['Year 1 hours freed',count(hours)],['Year 1 net value',money(net)]];
+  $('map').innerHTML='<a href="#overview">Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p><b>'+a[0]+'</b></p><p>'+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula"><strong>Exception</strong> '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected result</b><p>'+a[n+1]+'.</p></div>').join('')+'</div></div>';
 }
 $('choice').innerHTML=workflows.map(r=>'<option value="'+r.id+'">'+r.workflow+'</option>').join('');
 $('choice').onchange=()=>location.hash='workflows/'+$('choice').value;
 $('sensitivity').innerHTML=presets.map(adoption=>{
   const p=optimize(workflows,{...defaults,adoption});
-  return '<div class="srow"><span>'+adoption+'% adoption · '+p.rows.length+' funded</span><b>'+money(p.net)+'</b></div>';
+  return '<div class="srow"><span>'+adoption+'% adoption ('+p.rows.length+' funded)</span><b>'+money(p.net)+'</b></div>';
 }).join('');
 function route(){
   const [hash,id]=location.hash.slice(1).split('/');
@@ -166,7 +173,7 @@ function proposal(id){
     ?'Order entry costs '+money(r.setup)+' up front. I’d have to drop shipping labels to fit it in. That would leave us with '+money(delta)+' less in first-year net value than if we funded returns instead.'
     :'I’d put the remaining '+money(r.setup)+' toward returns. Order entry would cost '+money(other.setup)+'. With returns, we can keep invoice matching and shipping labels and get an estimated '+money(best.net)+' in net value the first year.';
   $('compare').href='?pick='+other.id;
-  $('compare').textContent=order?'Try returns →':'Try order entry →';
+  $('compare').textContent=order?'Try returns':'Try order entry';
   $('dismiss').onclick=()=>{closeBid();$('budget').focus()};
   $('bid').hidden=false;
 }
