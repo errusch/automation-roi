@@ -12,51 +12,66 @@
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
 <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></symbol>
 </defs></svg>
+<a href="#content" class="skip">Skip to analysis</a>
 <header><div class="wrap top">
-<a class="logo" href="#overview"><img src="mark.svg" alt="" width="31" height="31"> Northline <span>Distribution</span></a>
-<nav aria-label="Case study"><a href="#overview">Overview</a><a href="#workflows">Process maps</a><a href="#model">Methodology</a></nav>
-<a class="button pdf" href="case-study.pdf" download><svg><use href="#down"/></svg> Case study <small>PDF</small></a>
+<a class="logo" href="#overview"><img src="mark.svg" alt="" width="31" height="31"> Northline Distribution</a>
+<nav aria-label="Case study"><a href="#overview">Funding</a><a href="#workflows">Process maps</a><a href="#model">Methodology</a></nav>
+<a class="button pdf" href="case-study.pdf" download><svg aria-hidden="true"><use href="#down"/></svg> Case study PDF</a>
 </div></header>
-<main class="wrap">
+<main class="wrap" id="content" tabindex="-1">
 <noscript>This interactive model uses JavaScript. The case study PDF above contains the baseline analysis.</noscript>
 <section id="overview">
-<div class="mast">
-
-<h1>Automation ROI</h1>
-<p>Northline has $45,000 to invest. Change the adoption rate to see when it pays to automate returns.</p>
-</div>
 <div id="bid" hidden>
 <div>
 <h2 id="verdict"></h2><p id="reason"></p></div>
 <div class="bidlinks"><a id="compare" class="button"></a><button class="text" id="dismiss">Explore all six</button></div>
 </div>
-<div class="scenario"><strong>How often will people use it?</strong>
-<div id="presets" role="group" aria-label="How often will people use it?s"><button data-adopt="55">Low <b>55%</b></button><button data-adopt="80">Base <b>80%</b></button><button data-adopt="95">High <b>95%</b></button></div>
-<span>Simulated first year in USD</span></div>
-<div id="decision" aria-live="polite"></div>
-<div class="cards" id="stats"></div>
-<div class="two">
-<div class="panel graph"><div class="row"><h2>When do the savings cover costs?</h2><span class="muted">Cumulative USD</span></div>
-<div class="key"><span>Capacity value</span><span>Project cost</span></div>
-<div id="chart"></div><div id="tooltip" hidden></div>
-
+<div class="worksheet">
+<div class="study">
+<p class="byline">Automation ROI <span>Fictional case study by Eric Rusch</span></p>
+<h1>Should we spend $13,000 on returns?</h1>
+<p class="intro">A return takes ten minutes by hand. With the tool, does it take three minutes or four once we’ve checked the work? <button id="test60" class="text">Try 60% adoption</button> to see the difference.</p>
+<fieldset id="comparison">
+<legend>Time saved <span>Year 1 net at <b id="rate">80%</b> adoption</span></legend>
+<label><input type="radio" name="minutes" value="7" checked><span>7 minutes</span><span class="bar" aria-hidden="true"><i></i></span><strong id="net7"></strong></label>
+<label><input type="radio" name="minutes" value="6"><span>6 minutes</span><span class="bar" aria-hidden="true"><i></i></span><strong id="net6"></strong></label>
+</fieldset>
+<p id="insight" aria-live="polite"></p>
 </div>
-<div class="panel controls"><div class="row"><h2>Assumptions</h2><button class="text" id="resetBtn"><svg><use href="#reset"/></svg> Reset</button></div>
+<div class="controls">
+<div class="row"><h2>Assumptions</h2><button class="text" id="resetBtn"><svg aria-hidden="true"><use href="#reset"/></svg>Reset</button></div>
 <div id="sliders"></div>
-<a href="#model" class="text">How value is calculated</a>
-</div></div>
-<div class="panel table"><div class="row"><div><h2>Which projects fit the budget?</h2><p id="budgetLine"></p></div><button class="button" id="export"><svg><use href="#down"/></svg>Export CSV</button></div>
+<p class="preset-note">Adoption presets reset the other inputs.</p>
+<div id="presets" role="group" aria-label="Set adoption and restore the base assumptions">
+<button data-adopt="55">55%</button><button data-adopt="60">60%</button><button data-adopt="80">80%</button><button data-adopt="95">95%</button>
+</div>
+<a href="#model" class="text">How I calculated the estimates</a>
+</div>
+</div>
+<div class="plan">
+<h2 id="planHeading">Funding recommendation</h2>
+<div id="decision" aria-live="polite"></div>
+</div>
+<div id="stats"></div>
+<div class="panel table"><div class="row"><div><h2>Which projects fit the budget?</h2><p id="budgetLine"></p></div><button class="button" id="export"><svg aria-hidden="true"><use href="#down"/></svg>Export CSV</button></div>
 <div class="scroll"><table><caption class="sr">The table lists workflows by first-year net value. Select a workflow to see its process map.</caption>
 <thead><tr><th>Workflow</th><th>Decision</th><th>Setup cost</th><th>Hours freed</th><th>Net value</th><th>ROI</th><th>Payback</th></tr></thead><tbody id="ranking"></tbody></table></div>
 <p class="note">Select a workflow to see how I’d test it. Net value is what the team’s time is worth after setup and support costs. Payroll can stay the same.</p>
-<details><summary>Why this mix?</summary><p id="trade"></p><p>Each row shows what one project would cost and save on its own. The totals above include only the projects marked Fund. I’d leave out any project that can’t earn back more than it costs in the first year.</p></details>
-</div></section>
+<details><summary>Why this mix?</summary><p id="trade"></p><p>Each row shows what one project would cost and save on its own. Only projects marked Fund count toward the totals. I’d leave out any project that can’t earn back more than it costs in the first year.</p></details>
+</div>
+<div class="graph">
+<div class="row"><h2>When do we break even?</h2><span class="muted">Cumulative USD</span></div>
+<div class="key"><span>Value of reusable time</span><span>Project cost</span></div>
+<div id="chart"></div><div id="tooltip" hidden></div>
+<p class="note">Move over the chart or use the left and right arrow keys to check each month.</p>
+</div>
+</section>
 <section id="workflows" hidden>
 <div class="heading"><div><h1>Process maps</h1></div>
-<label>Workflow <select id="choice"></select></label></div>
+<label>Workflow <select id="choice" name="workflow"></select></label></div>
 <div id="map"></div>
 </section>
-<section id="model" hidden><div class="heading"><div><h1>Methodology</h1></div><a class="button" href="monthly-intake.csv" download><svg><use href="#down"/></svg>Source CSV</a></div>
+<section id="model" hidden><div class="heading"><div><h1>Methodology</h1></div><a class="button" href="monthly-intake.csv" download><svg aria-hidden="true"><use href="#down"/></svg>Source CSV</a></div>
 <div class="two notes">
 <article class="panel">
 <h2>Which workflows should we fund?</h2>
@@ -66,6 +81,8 @@
 <h3>Time saved per case</h3>
 <p>Matching an invoice takes eight minutes by hand and two with the tool. I’d count those six minutes only when someone uses it. All funded projects start together at half the target adoption rate, reach three quarters in month two and hit the full target in month three.</p>
 <div class="formula">Year 1 hours = eligible cases × minutes saved ÷ 60 × target adoption × 11.25 ÷ 12</div>
+<h3>Why one minute matters</h3>
+<p>Of the 12,000 returns, people would still handle 3,000 manually. With the tool, an eligible return takes three minutes in the original estimate, or four if it needs another minute of review. At 60% adoption, that extra minute across the year costs us $2,362.50 in usable time. I’d measure that during the pilot before committing the $13,000 for setup and $200 a month for support.</p>
 <h3>What that time is worth</h3>
 <p>Saving a minute here and there doesn’t always give someone enough time to pick up another task. If the team saves ten hours and can use seven of them, I’d count seven hours at the hourly rate, including overhead.</p>
 <div class="formula">Net value = hours freed × hourly rate × reusable share − setup − 12 months of support</div>
@@ -73,9 +90,9 @@
 <h3>Choosing the projects</h3>
 <p>The model checks all 64 ways to combine six projects, including doing none of them. It picks the highest net value that fits the setup budget and favors the lower setup cost in a tie. Monthly support comes out of a separate budget. The projects are independent. The model uses undiscounted dollars and gives no credit for new revenue or fewer mistakes.</p>
 </article>
-<aside><div class="panel"><h2>Test the recommendation</h2><p>On the Overview tab you can change one assumption at a time. The presets below reset the budget, hourly rate and share of time the team can reuse.</p><div id="sensitivity"></div><p>I’d run invoice matching alongside the manual process for four weeks before funding the rollout. To measure adoption, divide the number of invoices the team completed with the tool by the number it could have used the tool for.</p><p>By week four, I’d want to see at least 65% adoption and an average of five minutes saved per automated invoice, including corrections. If either falls short or a mismatched invoice gets approved, I’d go back to manual review while we figure out why.</p></div>
+<aside><div class="panel"><h2>Test the recommendation</h2><p>These estimates assume the team saves seven minutes on each automated return. An adoption preset on the Funding tab resets the other inputs, including the seven minutes saved on returns.</p><div id="sensitivity"></div><p>I’d run invoice matching alongside the manual process for four weeks before funding the rollout. To measure adoption, divide the number of invoices the team completed with the tool by the number it could have used the tool for.</p><p>By week four, I’d want to see at least 65% adoption and an average of five minutes saved per automated invoice, including corrections. If either falls short or a mismatched invoice gets approved, I’d go back to manual review while we figure out why.</p></div>
 <div class="panel"><h2>Review the evidence</h2><p><a href="https://github.com/errusch/automation-roi/blob/main/analysis/baseline.sql">Baseline SQL</a> · <a href="https://github.com/errusch/automation-roi/blob/main/analysis/workflows.csv">Input assumptions</a> · <a href="https://github.com/errusch/automation-roi/tree/main/tests">Tests</a></p><p>Before committing the money, I’d check volumes and handling times with the team and ask which approvals have to stay in place. I’d also want to know what work they could take on with the extra time.</p></div></aside></div>
 </section>
 </main>
-<footer class="wrap"><span>Northline and the figures in this forecast are fictional.</span><a href="https://github.com/errusch/automation-roi">Project files by Eric Rusch</a></footer>
+<footer class="wrap"><span>Northline and all estimates are fictional. I used AI to help build this example.</span><a href="https://github.com/errusch/automation-roi">Project files by Eric Rusch</a></footer>
 </body></html>

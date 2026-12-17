@@ -31,3 +31,15 @@ function optimize(data, policy) {
   }
   return best;
 }
+
+// Only the assisted handling time changes. Exceptions and setup costs stay fixed.
+function returnsCase(row, minutes, policy) {
+  const adjusted = {
+    ...row, assisted_minutes: row.manual_minutes - minutes,
+    addressable_hours: row.eligible * minutes / 60
+  };
+  const year = evaluate([adjusted], policy);
+  const full = evaluate([adjusted], {...policy, adoption:100});
+  return {row:adjusted, minutes, net:year.net,
+    threshold:full.value ? 100 * year.cost / full.value : null};
+}

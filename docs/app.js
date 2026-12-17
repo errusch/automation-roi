@@ -36,14 +36,27 @@ const states = {
     'Read the release event','Verify address, weight and service','Check for an existing tracking ID','Create label and store tracking ID',
     'A released shipment has valid fields and no tracking ID','Issue exactly one label and save the ID','A release is retried for an existing shipment','Return the prior ID without buying another label']
 };
-let policy={...defaults},plan,ranked;
-const presets=[55,80,95];
+let policy={...defaults},plan,ranked,minutes=7;
+const precise=n=>Number(n.toFixed(7)).toLocaleString('en-US',{style:'currency',currency:'USD'});
+const returns=workflows.find(r=>r.id==='returns');
+const options=document.querySelectorAll('[name="minutes"]');
+options.forEach(input=>input.onchange=()=>{
+  closeBid();
+  minutes=Number(input.value);
+  update();
+});
+$('test60').onclick=()=>{
+  closeBid();
+  policy.adoption=policy.adoption===60?80:60;
+  update();
+};
+const presets=[55,60,80,95];
 const icon='<svg aria-hidden="true"><use href="#chev"/></svg>';
 for(const [id,label,min,max,step] of fields){
-  $('sliders').insertAdjacentHTML('beforeend','<div class="field"><div class="row"><label for="'+id+'">'+label+'</label><output id="'+id+'Value" for="'+id+'"></output></div><input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>');
+  $('sliders').insertAdjacentHTML('beforeend','<div class="field"><div class="row"><label for="'+id+'">'+label+'</label><output id="'+id+'Value" for="'+id+'"></output></div><input type="range" name="'+id+'" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'"></div>');
   $(id).oninput=()=>{closeBid();policy[id]=Number($(id).value);update()};
 }
-function preset(adoption){closeBid();policy={...defaults,adoption};update()}
+function preset(adoption){closeBid();policy={...defaults,adoption};minutes=7;update()}
 $('resetBtn').onclick=()=>preset(80);
 document.querySelectorAll('[data-adopt]').forEach(b=>b.onclick=()=>preset(Number(b.dataset.adopt)));
 function renderChart(){
@@ -56,20 +69,20 @@ function renderChart(){
   const {value,cost,series,payback}=plan;
   const max=Math.ceil(Math.max(value,cost)/20000)*20000;
   const x=t=>49+(w-66)*t/12, y=n=>18+(h-49)*(1-n/max);
-  let svg='<svg role="img" aria-label="Monthly capacity value and total cost. '+(payback?'Payback by month '+payback:'No payback within a year')+'." class="plot" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#4b5dff" stop-opacity=".16"/><stop offset="1" stop-color="#4b5dff" stop-opacity=".015"/></linearGradient></defs>';
+  let svg='<svg role="img" aria-label="Monthly capacity value and total cost. '+(payback?'Payback by month '+payback:'No payback within a year')+'." class="plot" viewBox="0 0 '+w+' '+h+'"><defs><linearGradient id="shade" x2="0" y2="1"><stop stop-color="#156960" stop-opacity=".16"/><stop offset="1" stop-color="#156960" stop-opacity=".015"/></linearGradient></defs>';
   for(let i=0;i<=4;i++){
     const n=i*max/4;
-    svg+='<path d="M49 '+y(n)+' H'+x(12)+'" stroke="#d8d8e3" stroke-dasharray="'+(i?'3 4':'none')+'"/><text x="39" y="'+(y(n)+4)+'" text-anchor="end">$'+(i?n/1000+'k':'0')+'</text>';
+    svg+='<path d="M49 '+y(n)+' H'+x(12)+'" stroke="#b6c5bd" stroke-dasharray="'+(i?'3 4':'none')+'"/><text x="39" y="'+(y(n)+4)+'" text-anchor="end">$'+(i?n/1000+'k':'0')+'</text>';
   }
   const points=k=>series.map(r=>x(r.month)+','+y(r[k])).join(' ');
   svg+='<polygon fill="url(#shade)" points="'+points('value')+' '+x(12)+','+y(0)+'"/>';
-  for(const [k,c] of [['cost','#cb4918'],['value','#324dc9']]){
+  for(const [k,c] of [['cost','#ab2243'],['value','#00614e']]){
     svg+='<polyline points="'+points(k)+'" stroke="'+c+'" stroke-width="3" fill="none" stroke-linejoin="round" '+(k==='cost'?'stroke-dasharray="7 5"':'')+'/>';
     for(const r of series)svg+='<circle cx="'+x(r.month)+'" cy="'+y(r[k])+'" r="'+(r.month===12?4:2.5)+'" fill="'+c+'"/>';
   }
   if(payback){
     const tx=x(payback),labelX=Math.min(Math.max(tx,110),w-66);
-    svg+='<path d="M'+tx+' 26 V'+y(0)+'" stroke="#656680" stroke-dasharray="3 4"/><rect x="'+(labelX-56)+'" y="3" rx="6" width="112" height="24" fill="#12152e"/><text class="tag" x="'+labelX+'" y="19" text-anchor="middle">Payback · M'+payback+'</text><circle fill="#324dc9" stroke="white" stroke-width="2" cx="'+tx+'" cy="'+y(series[payback].value)+'" r="5"/>';
+    svg+='<path d="M'+tx+' 26 V'+y(0)+'" stroke="#48685c" stroke-dasharray="3 4"/><rect x="'+(labelX-56)+'" y="3" rx="2" width="112" height="24" fill="#1c312c"/><text class="tag" x="'+labelX+'" y="19" text-anchor="middle">Payback · M'+payback+'</text><circle fill="#00614e" stroke="white" stroke-width="2" cx="'+tx+'" cy="'+y(series[payback].value)+'" r="5"/>';
   }
   for(const r of series){
     const t=r.month;
@@ -78,41 +91,88 @@ function renderChart(){
   }
   box.innerHTML=svg+'</svg>';
 }
+document.querySelector('.skip').onclick=e=>{
+  e.preventDefault();
+  $('content').focus();
+  $('content').scrollIntoView();
+};
 new ResizeObserver(renderChart).observe($('chart'));
 function update(){
-  plan=optimize(workflows,policy);
-  ranked=workflows.map(r=>({...evaluate([r],policy),r,chosen:plan.rows.includes(r)})).sort((a,b)=>b.net-a.net);
-  for(const [id,,min,max,,format] of fields){
+  const cases=[7,6].map(m=>returnsCase(returns,m,policy));
+  const active=cases.find(item=>item.minutes===minutes);
+  const inputs=workflows.map(r=>r===returns ? active.row : r);
+  plan=optimize(inputs,policy);
+  const [high,low]=cases;
+  // Use a common scale and keep zero in frame, including all-loss scenarios.
+  const min=Math.min(0,low.net),max=Math.max(0,high.net);
+  const span=max-min || 1,zero=(-min/span)*100;
+  for(const [i,input] of options.entries()){
+    const c=cases[i], bar=input.parentElement.querySelector('.bar');
+    input.checked=minutes===c.minutes;
+    bar.style.setProperty('--zero',zero+'%');
+    bar.style.setProperty('--start',(Math.min(c.net,0)-min)/span*100+'%');
+    bar.style.setProperty('--length',Math.abs(c.net)/span*100+'%');
+    bar.classList.toggle('negative',c.net<0);
+    $('net'+c.minutes).textContent=(c.net>1e-7?'+':'')+precise(c.net);
+  }
+  $('rate').textContent=policy.adoption+'%';
+  $('test60').textContent=policy.adoption===60?'Try 80% adoption':'Try 60% adoption';
+  const economics=active.threshold===null||active.threshold>100
+    ? 'Even at full adoption, returns wouldn’t cover costs.'
+    : 'Returns break even at '+active.threshold.toFixed(2)+'% adoption with '+minutes+' minutes saved.';
+  const shift=high.net>1e-7 && low.net<0 ?
+    'One more minute per return cuts first-year value by '+precise(high.net-low.net)+'.' :
+    'The estimate includes $2,400 in annual support.';
+  $('insight').textContent=economics+' '+shift;
+  ranked=inputs.map(r=>({...evaluate([r],policy),r,chosen:plan.rows.includes(r)})).sort((a,b)=>b.net-a.net);
+  for(const [id,,,,,format] of fields){
     const input=$(id),v=policy[id];
-    input.value=v;input.style.setProperty('--pos',100*(v-min)/(max-min)+'%');
+    input.value=v;
     $(id+'Value').value=format(v);input.setAttribute('aria-valuetext',format(v));
   }
-  document.querySelectorAll('[data-adopt]').forEach(b=>b.setAttribute('aria-pressed',Object.entries({...defaults,adoption:Number(b.dataset.adopt)}).every(([k,v])=>policy[k]===v)));
+  document.querySelectorAll('[data-adopt]').forEach(b=>b.setAttribute('aria-pressed',policy.adoption===Number(b.dataset.adopt)));
+  if(location.protocol.startsWith('http') && $('bid').hidden) {
+    const parameters = new URLSearchParams(location.search);
+    const original={...defaults,minutes:7};
+    for(const [key,value] of Object.entries({...policy,minutes})) {
+      if(value===original[key])parameters.delete(key);
+      else parameters.set(key,value);
+    }
+    const query=parameters.toString();
+    const url=location.pathname+(query?'?'+query:'')+location.hash;
+    if(url!==location.pathname+location.search+location.hash)history.replaceState(null,'',url);
+  }
   const selected=ranked.filter(r=>r.chosen);
   const stats=[
     ['Year 1 net value',money(plan.net),money(plan.value)+' capacity value'],
     ['Return on investment',pct(plan.roi),money(plan.cost)+' total cost'],
     ['Hours freed',count(plan.hours),policy.capture+'% available for reuse'],
-    ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'Costs covered by month-end':'No investment']
+    ['Payback',plan.rows.length?month(plan.payback):'—',plan.rows.length?'Costs covered':'No investment']
   ];
   $('stats').innerHTML=stats.map(([l,v,t])=>'<div class="metric"><p>'+l+'</p><strong>'+v+'</strong><small>'+t+'</small></div>').join('');
   $('decision').innerHTML=selected.length?'<div>I’d fund <b>'+new Intl.ListFormat('en').format(selected.map(x=>x.r.workflow.toLowerCase()))+'</b>.</div>':'<div><b>Hold off for now.</b> None of the projects within budget would save more than it costs this year.</div>';
   const baseline = ['budget','capture','labor'].every(k=>policy[k]===defaults[k]);
-  const note = baseline && policy.adoption===55
+  const note = baseline && policy.adoption===60
+    ? (minutes===7 ? 'Returns add '+precise(active.net)+' after costs.' : 'I’d keep the $13,000. The value of the time saved on returns falls '+precise(-active.net)+' short of the cost.')
+    : baseline && minutes===7 && policy.adoption===55
     ? 'Adding returns would cost $13,000 to set up and reduce first-year net value by $241.'
     : baseline && policy.adoption===80
-    ? 'Spending the last $13,000 on returns adds an estimated $6,650 after costs.'
-    : selected.length ? money(plan.setup)+' in setup costs leaves '+money(policy.budget-plan.setup)+' for other work.' : '';
+    ? 'Spending the last $13,000 on returns adds an estimated '+money(active.net)+' after costs.'
+    : selected.length ? (plan.setup===policy.budget?'Setup would use the full '+money(policy.budget)+' budget.':'After setup, we’d still have '+money(policy.budget-plan.setup)+' available.') : '';
   if (note) $('decision').append(' '+note);
   $('budgetLine').textContent=money(plan.setup)+' of '+money(policy.budget)+' spent on setup. '+money(policy.budget-plan.setup)+' left.';
   $('ranking').innerHTML=ranked.map(({r,net,roi,hours,payback,chosen})=>'<tr><td><a href="#workflows/'+r.id+'">'+r.workflow+icon+'</a></td><td><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':net<=0?'No gain':'Defer')+'</span></td><td>'+money(r.setup)+'</td><td>'+count(hours)+'</td><td class="'+(net<0?'loss':'')+'"><b>'+money(net)+'</b></td><td>'+pct(roi)+'</td><td>'+month(payback)+'</td></tr>').join('');
-  const deferred=ranked.find(p=>!p.chosen&&p.net>0);
+  const labels=Array.from(document.querySelectorAll('.table th'),h=>h.textContent);
+  for(const row of $('ranking').rows){
+    for(const cell of row.cells)cell.dataset.label = labels[cell.cellIndex];
+  }
+  const deferred=ranked.find(p=>!p.chosen&&p.net>1e-7);
   let explanation='Each funded workflow has a positive first-year net value and fits within the setup budget.';
   if(!selected.length)explanation='Try increasing the budget or changing how often the team uses the automation.';
   else if(deferred){
     if(deferred.setup>policy.budget)explanation='Setting up '+deferred.r.workflow.toLowerCase()+' alone would cost '+money(deferred.setup)+', which exceeds the budget.';
     else{
-      const forced=optimize(workflows.filter(r=>r!==deferred.r),{...policy,budget:policy.budget-deferred.setup});
+      const forced=optimize(inputs.filter(r=>r!==deferred.r),{...policy,budget:policy.budget-deferred.setup});
       const gap=plan.net-forced.net-deferred.net;
       explanation='Including '+deferred.r.workflow.toLowerCase()+' would leave '+money(policy.budget-deferred.setup)+' for other projects. The best option that includes it is worth '+money(deferred.net+forced.net)+' in first-year net value. '+(gap<0.01?'When two choices have the same net value, the model checks setup cost first and then uses the original workflow order.':'That is '+money(gap)+' less than the selected mix.');
     }
@@ -128,7 +188,7 @@ function renderMap(id){
     return '<div class="lanes '+(index===6?'after':'')+'"><b>'+title+'</b>'+a.slice(index,index+4).map((s,i)=>'<div><small>Step '+(i+1)+'</small>'+s+'</div>').join('')+'</div>';
   }
   const summary=[['Annual cases',count(r.cases)],['Eligible after exceptions',count(r.eligible)],['Handling time',r.manual_minutes+' to '+r.assisted_minutes+' min'],['Setup + monthly support',money(r.setup)+' + '+money(r.monthly_support)+'/mo'],['Year 1 hours freed',count(hours)],['Year 1 net value',money(net)]];
-  $('map').innerHTML='<a href="#overview">Back to overview</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p><b>'+a[0]+'</b></p><p>'+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula"><strong>Exception</strong> '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected result</b><p>'+a[n+1]+'.</p></div>').join('')+'</div></div>';
+  $('map').innerHTML='<a href="#overview">Back to funding</a><article class="panel"><div class="row"><h2>'+r.workflow+'</h2><span class="badge '+(chosen?'yes':'')+'">'+(chosen?'Fund':'Defer')+'</span></div><p><b>'+a[0]+'</b></p><p>'+a[1]+'</p>'+lane(2,'Current')+lane(6,'Proposed')+'<div class="formula"><strong>Exception</strong> '+a[12]+'. '+a[13]+'.</div></article><div class="two"><div class="panel"><h2>Workflow economics</h2>'+summary.map(([l,v])=>'<div class="srow"><span>'+l+'</span><b>'+v+'</b></div>').join('')+'</div><div class="panel"><h2>Acceptance tests</h2>'+[10,12].map((n,i)=>'<div class="test"><b>'+r.id.toUpperCase()+'-0'+(i+1)+'</b><p>'+a[n]+'.</p><b>Expected result</b><p>'+a[n+1]+'.</p></div>').join('')+'</div></div>';
 }
 $('choice').innerHTML=workflows.map(r=>'<option value="'+r.id+'">'+r.workflow+'</option>').join('');
 $('choice').onchange=()=>location.hash='workflows/'+$('choice').value;
@@ -145,8 +205,8 @@ function route(){
   window.scrollTo(0,0);
 }
 $('export').onclick=()=>{
-  const lines=[['workflow','funded','setup_usd','monthly_support_usd','eligible_cases','hours_freed','capacity_value_usd','year_cost_usd','net_value_usd','roi_pct','payback_month','budget_usd','adoption_pct','hourly_usd','reuse_pct']];
-  for(const p of ranked)lines.push([p.r.workflow,p.chosen,p.setup,p.support,p.r.eligible,p.hours.toFixed(3),p.value.toFixed(2),p.cost,p.net.toFixed(2),p.roi.toFixed(2),p.payback||'beyond year 1',policy.budget,policy.adoption,policy.labor,policy.capture]);
+  const lines=[['workflow','funded','setup_usd','monthly_support_usd','eligible_cases','hours_freed','capacity_value_usd','year_cost_usd','net_value_usd','roi_pct','payback_month','budget_usd','adoption_pct','hourly_usd','reuse_pct','minutes_saved_per_case','assisted_minutes_per_case']];
+  for(const p of ranked)lines.push([p.r.workflow,p.chosen,p.setup,p.support,p.r.eligible,p.hours.toFixed(3),p.value.toFixed(2),p.cost,p.net.toFixed(2),p.roi.toFixed(2),p.payback||'beyond year 1',policy.budget,policy.adoption,policy.labor,policy.capture,p.r.manual_minutes-p.r.assisted_minutes,p.r.assisted_minutes]);
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([lines.map(row=>row.join(',')).join('\r\n')],{type:'text/csv'}));
   a.download='automation-scenario.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
@@ -179,9 +239,16 @@ function proposal(id){
 }
 const query=new URLSearchParams(location.search);
 const pick=query.get('pick');
-const requested=Number(query.get('adoption'));
+
 if(['order','returns'].includes(pick))proposal(pick);
-else if (presets.includes(requested))policy.adoption=requested;
+else {
+  for(const [key,,min,max,step] of fields){
+    if(!query.get(key))continue;
+    const value=Number(query.get(key));
+    if(Number.isInteger(value)&&value>=min&&value<=max&&(value-min)%step===0)policy[key]=value;
+  }
+  if (query.get('minutes')==='6')minutes=6;
+}
 update();route();
 const chart=$('chart'),tooltip=$('tooltip');
 function reveal(month){

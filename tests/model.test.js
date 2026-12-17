@@ -2,9 +2,9 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {workflows,defaults,optimize,evaluate}=vm.runInNewContext(
+const {workflows,defaults,optimize,evaluate,returnsCase}=vm.runInNewContext(
   ['baseline','model'].map(n=>fs.readFileSync(__dirname+'/../docs/'+n+'.js','utf8')).join('\n')+
-  '\n;({workflows,defaults,optimize,evaluate})'
+  '\n;({workflows,defaults,optimize,evaluate,returnsCase})'
 );
 const near=(x,y)=>assert.ok(Math.abs(x-y)<1e-7,x+' vs '+y);
 const ids=p=>p.rows.map(r=>r.id).join(',');
@@ -60,4 +60,32 @@ test('independent closed form and include/exclude recursion agree across budgets
    const p=optimize(workflows,{...defaults,budget,adoption});
    assert.ok(p.setup<=budget);near(p.net,solve(workflows.length,budget));
  }
+});
+test('an extra minute reverses the returns decision without changing other workflows',()=>{
+  const row=workflows.find(r=>r.id==='returns'), policy={...defaults,adoption:60};
+  for(const [minutes,net,total,breakEven,selection] of [
+    [7,1137.5,14011.5,15400/27562.5*100,'invoice,returns,shipping'],
+    [6,-1225,12874,15400/23625*100,'invoice,shipping']
+  ]){
+    const scenario=returnsCase(row,minutes,policy);
+    near(scenario.net,net);
+    near(scenario.threshold,breakEven);
+    near(scenario.row.assisted_minutes,10-minutes);
+    const rows=workflows.map(r=>r===row ? scenario.row : r);
+    const choice=optimize(rows,policy);
+    assert.equal(ids(choice),selection);
+    near(choice.net,total);
+    assert.equal(optimize(rows,{...defaults,adoption:breakEven}).rows.includes(scenario.row),false);
+    assert.equal(optimize(rows,{...defaults,adoption:breakEven+0.01}).rows.includes(scenario.row),true);
+  }
+  assert.equal(row.assisted_minutes,3);
+  assert.equal(returnsCase(row,6,{...defaults,capture:0}).threshold,null);
+  assert.equal(returnsCase(row,7,{...defaults,labor:15}).threshold>100,true);
+});
+test('returns comparison matches a direct calculation across adoption targets',()=>{
+  const row=workflows.find(r=>r.id==='returns');
+  for(let adoption=0;adoption<=100;adoption++)for(const minutes of [7,6]){
+    const {net}=returnsCase(row,minutes,{...defaults,adoption});
+    near(net,9000*minutes/60 * 11.25/12 * adoption/100 * 40 * 0.7 - 15400);
+  }
 });
